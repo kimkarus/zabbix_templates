@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<zabbix_export>
+    <version>5.0</version>
+    <date>2026-06-05T07:30:36Z</date>
+    <groups>
+        <group>
+            <name>Websites</name>
+        </group>
+    </groups>
+    <templates>
+        <template>
+            <template>Template App Check HTTP Satus 200 webpage</template>
+            <name>Template App Check HTTP Satus 200 webpage</name>
+            <groups>
+                <group>
+                    <name>Websites</name>
+                </group>
+            </groups>
+            <applications>
+                <application>
+                    <name>app_check_200</name>
+                </application>
+            </applications>
+            <httptests>
+                <httptest>
+                    <name>web_check_200</name>
+                    <application>
+                        <name>app_check_200</name>
+                    </application>
+                    <attempts>3</attempts>
+                    <steps>
+                        <step>
+                            <name>check_200</name>
+                            <url>{$SITE.URL.CHECK}</url>
+                            <follow_redirects>NO</follow_redirects>
+                            <required>{$PATTERN.STRING}</required>
+                            <status_codes>200</status_codes>
+                        </step>
+                    </steps>
+                </httptest>
+            </httptests>
+            <macros>
+                <macro>
+                    <macro>{$PATTERN.STRING}</macro>
+                    <description>On-page search bar to validate successful upload</description>
+                </macro>
+                <macro>
+                    <macro>{$SITE.URL.CHECK}</macro>
+                    <description>Url website to check status 200</description>
+                </macro>
+            </macros>
+        </template>
+    </templates>
+    <triggers>
+        <trigger>
+            <expression>{Template App Check HTTP Satus 200 webpage:web.test.rspcode[web_check_200,check_200].last(#3,15)}&lt;&gt;200</expression>
+            <name>Code is not 200</name>
+            <priority>HIGH</priority>
+        </trigger>
+    </triggers>
+    <graphs>
+        <graph>
+            <name>http_download_response</name>
+            <graph_items>
+                <graph_item>
+                    <sortorder>1</sortorder>
+                    <color>1A7C11</color>
+                    <item>
+                        <host>Template App Check HTTP Satus 200 webpage</host>
+                        <key>web.test.in[web_check_200,check_200,bps]</key>
+                    </item>
+                </graph_item>
+                <graph_item>
+                    <sortorder>2</sortorder>
+                    <color>F63100</color>
+                    <item>
+                        <host>Template App Check HTTP Satus 200 webpage</host>
+                        <key>web.test.time[web_check_200,check_200,resp]</key>
+                    </item>
+                </graph_item>
+            </graph_items>
+        </graph>
+    </graphs>
+</zabbix_export>

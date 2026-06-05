@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<zabbix_export>
+    <version>5.0</version>
+    <date>2026-06-05T07:32:23Z</date>
+    <media_types>
+        <media_type>
+            <name>Max messenger</name>
+            <type>WEBHOOK</type>
+            <parameters>
+                <parameter>
+                    <name>ApiUrl</name>
+                    <value>https://platform-api.max.ru</value>
+                </parameter>
+                <parameter>
+                    <name>Message</name>
+                    <value>{ALERT.MESSAGE}</value>
+                </parameter>
+                <parameter>
+                    <name>Subject</name>
+                    <value>{ALERT.SUBJECT}</value>
+                </parameter>
+                <parameter>
+                    <name>To</name>
+                    <value>{ALERT.SENDTO}</value>
+                </parameter>
+                <parameter>
+                    <name>Token</name>
+                    <value>Token</value>
+                </parameter>
+            </parameters>
+            <script>var MaxMessenger = {&#13;
+    apiUrl: null,&#13;
+    token: null,&#13;
+    to: null,           // chat_id или user_id&#13;
+    message: null,&#13;
+    subject: null,&#13;
+    proxy: null,&#13;
+    isUser: false,      // true = отправляем пользователю, false = в чат&#13;
+&#13;
+    sendMessage: function () {&#13;
+        //Формируем URL с параметром получателя&#13;
+        var param = MaxMessenger.isUser ? 'user_id' : 'chat_id';&#13;
+        var url = MaxMessenger.apiUrl + '/messages?' + param + '=' + encodeURIComponent(MaxMessenger.to);&#13;
+&#13;
+        //Тело запроса&#13;
+        var payload = {&#13;
+            text: (MaxMessenger.subject ? MaxMessenger.subject + '\n' : '') + MaxMessenger.message&#13;
+        };&#13;
+&#13;
+        var request = new CurlHttpRequest();&#13;
+        var data = JSON.stringify(payload);&#13;
+&#13;
+        if (MaxMessenger.proxy) {&#13;
+            request.setProxy(MaxMessenger.proxy);&#13;
+        }&#13;
+&#13;
+        // Заголовки&#13;
+        request.AddHeader('Content-Type: application/json; charset=utf-8');&#13;
+        request.AddHeader('Accept: application/json');&#13;
+        request.AddHeader('Authorization: ' + MaxMessenger.token);  // Без &quot;Bearer&quot;!&#13;
+&#13;
+        // Логирование&#13;
+        Zabbix.Log(4, '[Max] POST ' + url);&#13;
+        Zabbix.Log(4, '[Max] Body: ' + data);&#13;
+&#13;
+        var response = request.Post(url, data);&#13;
+        var status = request.Status();&#13;
+        &#13;
+        //Zabbix.log(4, '[Max] HTTP ' + status + ' | Response: ' + response);&#13;
+&#13;
+        if (status &gt;= 200 &amp;&amp; status &lt; 300) {&#13;
+            return 'OK';&#13;
+        } else {&#13;
+            throw 'HTTP ' + status + ': ' + response;&#13;
+        }&#13;
+    }&#13;
+};&#13;
+&#13;
+try {&#13;
+    var params = JSON.parse(value);&#13;
+    &#13;
+    // Проверка обязательных параметров&#13;
+    ['ApiUrl', 'Token', 'To', 'Subject', 'Message'].forEach(function(p) {&#13;
+        if (!params[p]) throw 'Parameter &quot;' + p + '&quot; is missing';&#13;
+    });&#13;
+&#13;
+    MaxMessenger.apiUrl = params.ApiUrl;&#13;
+    MaxMessenger.token = params.Token;&#13;
+    MaxMessenger.to = params.To;&#13;
+    MaxMessenger.subject = params.Subject;&#13;
+    MaxMessenger.message = params.Message;&#13;
+    &#13;
+    // Опционально: флаг отправки пользователю (по умолчанию — чат)&#13;
+    if (params.IsUser &amp;&amp; params.IsUser.toLowerCase() === 'true') {&#13;
+        MaxMessenger.isUser = true;&#13;
+    }&#13;
+    MaxMessenger.sendMessage();&#13;
+    return 'OK';&#13;
+}&#13;
+catch (error) {&#13;
+    Zabbix.Log(4, '[Max ERROR] ' + error);&#13;
+    throw 'Sending failed: ' + error + '.';&#13;
+}</script>
+            <message_templates>
+                <message_template>
+                    <event_source>TRIGGERS</event_source>
+                    <operation_mode>PROBLEM</operation_mode>
+                    <subject>Problem: {EVENT.NAME}</subject>
+                    <message>Problem started at {EVENT.TIME} on {EVENT.DATE}&#13;
+Problem name: {EVENT.NAME}&#13;
+Host: {HOST.NAME}&#13;
+Severity: {EVENT.SEVERITY}&#13;
+Operational data: {EVENT.OPDATA}&#13;
+Original problem ID: {EVENT.ID}&#13;
+{TRIGGER.URL}</message>
+                </message_template>
+                <message_template>
+                    <event_source>TRIGGERS</event_source>
+                    <operation_mode>RECOVERY</operation_mode>
+                    <subject>Resolved in {EVENT.DURATION}: {EVENT.NAME}</subject>
+                    <message>Problem has been resolved at {EVENT.RECOVERY.TIME} on {EVENT.RECOVERY.DATE}&#13;
+Problem name: {EVENT.NAME}&#13;
+Problem duration: {EVENT.DURATION}&#13;
+Host: {HOST.NAME}&#13;
+Severity: {EVENT.SEVERITY}&#13;
+Original problem ID: {EVENT.ID}&#13;
+{TRIGGER.URL}</message>
+                </message_template>
+                <message_template>
+                    <event_source>TRIGGERS</event_source>
+                    <operation_mode>UPDATE</operation_mode>
+                    <subject>Updated problem in {EVENT.AGE}: {EVENT.NAME}</subject>
+                    <message>{USER.FULLNAME} {EVENT.UPDATE.ACTION} problem at {EVENT.UPDATE.DATE} {EVENT.UPDATE.TIME}.&#13;
+{EVENT.UPDATE.MESSAGE}&#13;
+&#13;
+Current problem status is {EVENT.STATUS}, age is {EVENT.AGE}, acknowledged: {EVENT.ACK.STATUS}.</message>
+                </message_template>
+                <message_template>
+                    <event_source>DISCOVERY</event_source>
+                    <operation_mode>PROBLEM</operation_mode>
+                    <subject>Discovery: {DISCOVERY.DEVICE.STATUS} {DISCOVERY.DEVICE.IPADDRESS}</subject>
+                    <message>Discovery rule: {DISCOVERY.RULE.NAME}&#13;
+&#13;
+Device IP: {DISCOVERY.DEVICE.IPADDRESS}&#13;
+Device DNS: {DISCOVERY.DEVICE.DNS}&#13;
+Device status: {DISCOVERY.DEVICE.STATUS}&#13;
+Device uptime: {DISCOVERY.DEVICE.UPTIME}&#13;
+&#13;
+Device service name: {DISCOVERY.SERVICE.NAME}&#13;
+Device service port: {DISCOVERY.SERVICE.PORT}&#13;
+Device service status: {DISCOVERY.SERVICE.STATUS}&#13;
+Device service uptime: {DISCOVERY.SERVICE.UPTIME}</message>
+                </message_template>
+                <message_template>
+                    <event_source>AUTOREGISTRATION</event_source>
+                    <operation_mode>PROBLEM</operation_mode>
+                    <subject>Autoregistration: {HOST.HOST}</subject>
+                    <message>Host name: {HOST.HOST}&#13;
+Host IP: {HOST.IP}&#13;
+Agent port: {HOST.PORT}</message>
+                </message_template>
+            </message_templates>
+        </media_type>
+    </media_types>
+</zabbix_export>
