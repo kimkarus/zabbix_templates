@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <zabbix_export>
     <version>5.0</version>
-    <date>2026-06-05T07:30:36Z</date>
+    <date>2026-06-05T07:46:55Z</date>
     <groups>
         <group>
             <name>Websites</name>
@@ -60,7 +60,20 @@
     </triggers>
     <graphs>
         <graph>
-            <name>http_download_response</name>
+            <name>http_download_kb_response</name>
+            <graph_items>
+                <graph_item>
+                    <sortorder>1</sortorder>
+                    <color>F63100</color>
+                    <item>
+                        <host>Template App Check HTTP Satus 200 webpage</host>
+                        <key>web.test.time[web_check_200,check_200,resp]</key>
+                    </item>
+                </graph_item>
+            </graph_items>
+        </graph>
+        <graph>
+            <name>http_speed_response</name>
             <graph_items>
                 <graph_item>
                     <sortorder>1</sortorder>
@@ -68,14 +81,6 @@
                     <item>
                         <host>Template App Check HTTP Satus 200 webpage</host>
                         <key>web.test.in[web_check_200,check_200,bps]</key>
-                    </item>
-                </graph_item>
-                <graph_item>
-                    <sortorder>2</sortorder>
-                    <color>F63100</color>
-                    <item>
-                        <host>Template App Check HTTP Satus 200 webpage</host>
-                        <key>web.test.time[web_check_200,check_200,resp]</key>
                     </item>
                 </graph_item>
             </graph_items>
